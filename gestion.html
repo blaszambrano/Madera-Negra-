@@ -3267,6 +3267,13 @@ var qrcode = function() {
   // (ej. ["IPA","IPA","IPA","Honey"]) o null si la línea no es una promo de pintas.
   function pintasDeItem(it){
     if (Array.isArray(it.pintas_pendientes)) return it.pintas_pendientes.slice();
+    // Promo sin estilos elegidos (ej. "3 Pintas" de QR Embajadora, o "Promo 3 pintas" sin detalle):
+    // se separa en N pintas "a elección" para poder largarlas de a una.
+    const sinEstilo = String(it.nombre || '').trim().match(/^(?:Promo\s+)?(\d+)\s+pintas?$/i);
+    if (sinEstilo && it.barra === 'cerveza') {
+      const total = (parseInt(sinEstilo[1], 10) || 1) * (Number(it.cantidad) || 1);
+      return Array.from({ length: total }, () => 'a elección');
+    }
     if (!/^Promo/i.test(it.nombre || '')) return null;
     const m = String(it.nombre).match(/^(.*?)\s*\((.+)\)\s*$/);
     if (!m) return null;
