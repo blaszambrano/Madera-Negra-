@@ -170,6 +170,7 @@
       <button data-tab="atencion">Atención</button>
       <button data-tab="vermesas">Mesas y pedidos</button>
       <button data-tab="tiempos">Tiempos</button>
+      <button data-tab="caja">Caja</button>
     </nav>
 
     <section class="panel active" id="panel-reservas">
@@ -442,6 +443,57 @@
           <thead><tr><th>Hora</th><th>Mesa</th><th>Medio de pago</th><th>Monto</th><th>Nota</th><th></th></tr></thead>
           <tbody id="ingresos-body"><tr><td colspan="6" class="empty">Cargando…</td></tr></tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-caja">
+      <div class="section-head">
+        <div><h2>Caja del día</h2><p id="caja-sub">Solo lo de hoy: la jornada va de 6 de la mañana a 6 de la mañana.</p></div>
+        <button class="icon-btn" id="caja-refrescar" style="width:auto; padding:9px 16px;">↻ Actualizar</button>
+      </div>
+      <div id="caja-error" class="empty" hidden></div>
+
+      <div id="caja-metodos" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:10px;"></div>
+      <div id="caja-total" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:12px 4px 0; font-size:15px; color:var(--text-dim);"></div>
+
+      <h3 style="margin:30px 0 4px; font-size:1.1rem;">Control de tickets</h3>
+      <p style="margin:0 0 12px; color:var(--text-dim); font-size:14px;">Cada mesa cobrada genera un ticket. Tildá los que ya revisaste contra el papel. El tilde queda guardado en este dispositivo.</p>
+      <div id="caja-tickets-resumen" style="margin-bottom:10px;"></div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Controlado</th><th>Hora</th><th>Mesa</th><th>Ticket</th><th>Cobrado</th><th>Medio de pago</th><th></th></tr></thead>
+          <tbody id="caja-tickets-body"><tr><td colspan="7" class="empty">Cargando…</td></tr></tbody>
+        </table>
+      </div>
+      <div id="caja-sueltos"></div>
+
+      <h3 style="margin:34px 0 4px; font-size:1.1rem;">Cierre de caja</h3>
+      <p style="margin:0 0 12px; color:var(--text-dim); font-size:14px;">Contá el efectivo del cajón y mirá lo que dicen el posnet y Mercado Pago. Abajo se ve al toque cuánto sobra o falta.</p>
+      <div style="border:1px solid var(--line); border-radius:6px; padding:16px; max-width:760px;">
+        <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px;">
+          <label style="display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--text-dim);">Efectivo con el que se abrió la caja
+            <input type="number" id="caja-fondo" min="0" placeholder="0" style="width:190px;"></label>
+          <div id="caja-gastos-ef" style="font-size:13px; color:var(--text-dim);"></div>
+        </div>
+        <table style="margin:0;">
+          <thead><tr><th>Medio</th><th>Debería haber</th><th>Contaste / dice la terminal</th><th>Diferencia</th></tr></thead>
+          <tbody id="caja-cierre-body"></tbody>
+        </table>
+        <input type="text" id="caja-nota" placeholder="Nota del cierre (opcional)" style="width:100%; margin-top:12px;">
+        <div style="display:flex; gap:12px; align-items:center; margin-top:12px; flex-wrap:wrap;">
+          <button class="btn-primary" id="caja-cerrar" style="padding:11px 20px;">Cerrar caja</button>
+          <span id="caja-cierre-estado" style="font-size:14px; color:var(--text-dim);"></span>
+        </div>
+      </div>
+
+      <div id="caja-historial" hidden>
+        <h3 style="margin:34px 0 10px; font-size:1.1rem;">Cierres anteriores</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Jornada</th><th>Cerrado</th><th>Por</th><th>Diferencia total</th><th>Nota</th></tr></thead>
+            <tbody id="caja-historial-body"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -3034,8 +3086,8 @@ var qrcode = function() {
   let rolActual = 'dueno';
 
   const TABS_POR_ROL = {
-    dueno: ['resumen','vendido','ingresos','gastos','reservas','calendario','pedidos','precios','clientes','mesas','pedir','embajadoras','cocteleria','cocina','atencion','tiempos'],
-    recepcion: ['reservas','calendario','pedidos','precios','clientes','mesas','pedir','cocteleria','cocina','atencion','tiempos'],
+    dueno: ['resumen','vendido','ingresos','gastos','reservas','calendario','pedidos','precios','clientes','mesas','pedir','embajadoras','cocteleria','cocina','atencion','tiempos','caja'],
+    recepcion: ['reservas','calendario','pedidos','precios','clientes','mesas','pedir','cocteleria','cocina','atencion','tiempos','caja'],
     cocteleria: ['cocteleria'],
     cocina: ['cocina'],
     atencion: ['atencion','vermesas'],
@@ -3151,6 +3203,7 @@ var qrcode = function() {
     if (tab === 'atencion') cargarAtencion();
     if (tab === 'vermesas') cargarVerMesas();
     if (tab === 'tiempos') cargarTiempos();
+    if (tab === 'caja') abrirCaja();
     if (tab === 'ingresos') abrirIngresos();
     if (tab === 'resumen') abrirResumen();
     if (tab === 'vendido') abrirVendido();
@@ -5259,6 +5312,272 @@ var qrcode = function() {
     mostrarAvisoPanel(`💰 Ingreso cargado: ${money(monto)} (${etiquetaMetodo(metodo)}).`);
     cargarIngresos();
   });
+
+  // ---------- CAJA DE RECEPCIÓN (solo la jornada de hoy) ----------
+  // Los datos vienen de funciones seguras de Supabase (caja_del_dia, cerrar_caja) que solo
+  // devuelven lo de la jornada actual (6 a 6) y solo responden a dueño y recepción.
+  const CAJA_METODOS = [
+    { id: 'efectivo',    label: 'Efectivo',                      color: '#7C8A5E' },
+    { id: 'debito',      label: 'Débito',                        color: '#C68A4C' },
+    { id: 'credito',     label: 'Crédito',                       color: '#B07A9E' },
+    { id: 'mercadopago', label: 'Mercado Pago / transferencia',  color: '#5B8DB8' },
+  ];
+  const CAJA_OK = '#7C8A5E', CAJA_MAL = '#C0504D';
+  let cajaDatos = null;
+  let cajaTimer = null;
+  let cajaListo = false;
+  let cajaFormTocado = false;
+
+  async function sbRpcJson(funcion, params){
+    const res = await fetchAutenticado(`${SUPABASE_URL}/rest/v1/rpc/${funcion}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params || {}),
+    });
+    if (res.status === 401) { manejarSesionExpirada(); throw new Error('Sesión expirada'); }
+    if (!res.ok) {
+      let msg = `Supabase respondió ${res.status} en ${funcion}`;
+      try { const e = await res.json(); if (e && e.message) msg = e.message; } catch (x) {}
+      throw new Error(msg);
+    }
+    return res.json();
+  }
+
+  const cajaHora = iso => new Date(iso).toLocaleTimeString('es-AR', HORA_FMT);
+  const cajaFechaCorta = ymd => { const [y, m, d] = String(ymd).split('-'); return `${d}/${m}/${y}`; };
+  const cajaMetodoLabel = id => (CAJA_METODOS.find(m => m.id === id) || { label: id }).label;
+  const cajaPagosTexto = pagos => (Array.isArray(pagos) ? pagos : []).map(p => `${cajaMetodoLabel(p.metodo)} ${money(p.monto)}`).join(' + ');
+  function cajaDifHtml(dif){
+    if (Math.abs(dif) < 0.5) return `<span style="color:${CAJA_OK}; font-weight:600;">✓ Coincide</span>`;
+    return dif > 0
+      ? `<span style="color:var(--copper); font-weight:600;">Sobran ${money(dif)}</span>`
+      : `<span style="color:${CAJA_MAL}; font-weight:600;">Faltan ${money(-dif)}</span>`;
+  }
+
+  function cajaOkGuardados(){
+    try { return JSON.parse(localStorage.getItem('mn_caja_ok_' + (cajaDatos && cajaDatos.jornada)) || '{}'); } catch (e) { return {}; }
+  }
+  function cajaGuardarOk(obj){
+    try { localStorage.setItem('mn_caja_ok_' + cajaDatos.jornada, JSON.stringify(obj)); } catch (e) {}
+  }
+
+  function abrirCaja(){
+    if (!cajaListo) {
+      cajaListo = true;
+      document.getElementById('caja-refrescar').addEventListener('click', () => cargarCaja());
+      document.getElementById('caja-cierre-body').innerHTML = CAJA_METODOS.map(m => `
+        <tr>
+          <td><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:${m.color}; margin-right:8px;"></span>${m.label}</td>
+          <td id="caja-esp-${m.id}">—</td>
+          <td><input type="number" min="0" id="caja-cont-${m.id}" placeholder="${m.id === 'efectivo' ? 'Lo que contaste' : 'Lo que dice'}" style="width:150px;"></td>
+          <td id="caja-dif-${m.id}">—</td>
+        </tr>`).join('');
+      document.getElementById('panel-caja').addEventListener('input', e => {
+        if (e.target.matches('#caja-fondo, [id^="caja-cont-"], #caja-nota')) {
+          cajaFormTocado = true;
+          if (e.target.id === 'caja-fondo' && cajaDatos) {
+            try { localStorage.setItem('mn_caja_fondo_' + cajaDatos.jornada, e.target.value); } catch (x) {}
+          }
+          cajaCalcularCierre();
+        }
+      });
+      document.getElementById('caja-cerrar').addEventListener('click', cajaCerrar);
+    }
+    cargarCaja();
+    if (!cajaTimer) {
+      cajaTimer = setInterval(() => {
+        const p = document.getElementById('panel-caja');
+        if (p && p.classList.contains('active') && !document.hidden) cargarCaja();
+      }, 30000);
+    }
+  }
+
+  async function cargarCaja(){
+    const err = document.getElementById('caja-error');
+    try {
+      cajaDatos = await sbRpcJson('caja_del_dia', {});
+    } catch (e) {
+      err.hidden = false;
+      err.textContent = `No se pudo cargar la caja (${e.message}). Si recién se agregó esta pestaña, falta correr el SQL de caja en Supabase.`;
+      return;
+    }
+    err.hidden = true;
+    renderCaja();
+    cargarCajaHistorial();
+  }
+
+  function cajaTotales(){
+    const tot = {}, cant = {};
+    CAJA_METODOS.forEach(m => { tot[m.id] = 0; cant[m.id] = 0; });
+    (cajaDatos.cobros || []).forEach(c => { tot[c.metodo] = (tot[c.metodo] || 0) + Number(c.monto); cant[c.metodo] = (cant[c.metodo] || 0) + 1; });
+    return { tot, cant };
+  }
+
+  function renderCaja(){
+    const d = cajaDatos;
+    document.getElementById('caja-sub').textContent =
+      `Jornada del ${cajaFechaCorta(d.jornada)} (desde las 06:00 hasta las 06:00 de mañana). Solo se muestra lo de hoy.`;
+
+    const { tot, cant } = cajaTotales();
+    const total = CAJA_METODOS.reduce((a, m) => a + tot[m.id], 0);
+    document.getElementById('caja-metodos').innerHTML = CAJA_METODOS.map(m => `
+      <div style="border:1px solid var(--line); border-left:4px solid ${m.color}; border-radius:6px; padding:14px 16px;">
+        <div style="font-size:13px; color:var(--text-dim);">${m.label}</div>
+        <div style="font-size:1.5rem; font-weight:600; margin-top:4px;">${money(tot[m.id])}</div>
+        <div style="font-size:12px; color:var(--text-dim); margin-top:2px;">${cant[m.id]} cobro${cant[m.id] === 1 ? '' : 's'}</div>
+      </div>`).join('');
+
+    const gruposMesa = {};
+    (d.cobros || []).filter(c => c.tipo === 'mesa').forEach(c => {
+      const g = gruposMesa[c.grupo_id] || (gruposMesa[c.grupo_id] = { id: c.grupo_id, mesa: c.mesa, creado_en: c.creado_en, monto: 0, pagos: [] });
+      g.monto += Number(c.monto);
+      g.pagos.push({ metodo: c.metodo, monto: c.monto });
+    });
+    const sueltos = (d.cobros || []).filter(c => c.tipo !== 'mesa');
+    const totalSueltos = sueltos.reduce((a, c) => a + Number(c.monto), 0);
+    document.getElementById('caja-total').innerHTML = `
+      <span>${Object.keys(gruposMesa).length} mesa${Object.keys(gruposMesa).length === 1 ? '' : 's'} cobrada${Object.keys(gruposMesa).length === 1 ? '' : 's'}${sueltos.length ? ` · ${sueltos.length} ingreso${sueltos.length === 1 ? '' : 's'} suelto${sueltos.length === 1 ? '' : 's'} (${money(totalSueltos)})` : ''}</span>
+      <strong style="color:var(--text); font-size:1.15rem;">Total cobrado hoy: ${money(total)}</strong>`;
+
+    // ---- Control de tickets: cada ticket contra su cobro ----
+    const libres = Object.values(gruposMesa);
+    const filas = [];
+    (d.tickets || []).forEach(t => {
+      const i = libres.findIndex(g => g.mesa === t.mesa && Math.abs(g.monto - Number(t.total)) < 1);
+      const g = i >= 0 ? libres.splice(i, 1)[0] : null;
+      filas.push({ clave: 't' + t.id, creado_en: t.creado_en, mesa: t.mesa, ticket: Number(t.total), cobrado: g ? g.monto : null, pagos: t.pagos, estado: g ? 'ok' : 'sinCobro' });
+    });
+    libres.forEach(g => filas.push({ clave: 'g' + g.id, creado_en: g.creado_en, mesa: g.mesa, ticket: null, cobrado: g.monto, pagos: g.pagos, estado: 'sinTicket' }));
+    filas.sort((a, b) => new Date(b.creado_en) - new Date(a.creado_en));
+
+    const totalTickets = (d.tickets || []).reduce((a, t) => a + Number(t.total), 0);
+    const totalCobrosMesa = Object.values(gruposMesa).reduce((a, g) => a + g.monto, 0);
+    const difTC = totalCobrosMesa - totalTickets;
+    const problemas = filas.filter(f => f.estado !== 'ok').length;
+    document.getElementById('caja-tickets-resumen').innerHTML = `
+      <div style="display:flex; gap:24px; flex-wrap:wrap; font-size:14px;">
+        <span>Tickets: <strong>${money(totalTickets)}</strong> (${(d.tickets || []).length})</span>
+        <span>Cobros de mesas: <strong>${money(totalCobrosMesa)}</strong> (${Object.keys(gruposMesa).length})</span>
+        <span>${Math.abs(difTC) < 0.5 && !problemas
+          ? `<span style="color:${CAJA_OK}; font-weight:600;">✓ Tickets y cobros coinciden</span>`
+          : `<span style="color:${CAJA_MAL}; font-weight:600;">⚠ Revisar: ${problemas} sin coincidencia${Math.abs(difTC) >= 0.5 ? ' · diferencia ' + money(difTC) : ''}</span>`}</span>
+      </div>`;
+
+    const oks = cajaOkGuardados();
+    const body = document.getElementById('caja-tickets-body');
+    body.innerHTML = filas.length ? filas.map(f => `
+      <tr>
+        <td><input type="checkbox" class="caja-ok" data-clave="${f.clave}" ${oks[f.clave] ? 'checked' : ''} style="width:20px; height:20px;"></td>
+        <td>${cajaHora(f.creado_en)}</td>
+        <td>Mesa ${f.mesa}</td>
+        <td>${f.ticket === null ? '—' : money(f.ticket)}</td>
+        <td>${f.cobrado === null ? '—' : money(f.cobrado)}</td>
+        <td style="color:var(--text-dim);">${esc(cajaPagosTexto(f.pagos))}</td>
+        <td>${f.estado === 'ok' ? `<span style="color:${CAJA_OK};">✓</span>`
+            : f.estado === 'sinCobro' ? `<span style="color:${CAJA_MAL};">⚠ Ticket sin cobro</span>`
+            : `<span style="color:${CAJA_MAL};">⚠ Cobro sin ticket</span>`}</td>
+      </tr>`).join('') : `<tr><td colspan="7" class="empty">Todavía no se cobró ninguna mesa hoy.</td></tr>`;
+    body.querySelectorAll('.caja-ok').forEach(cb => cb.addEventListener('change', () => {
+      const o = cajaOkGuardados();
+      if (cb.checked) o[cb.dataset.clave] = 1; else delete o[cb.dataset.clave];
+      cajaGuardarOk(o);
+    }));
+
+    document.getElementById('caja-sueltos').innerHTML = sueltos.length ? `
+      <h4 style="margin:22px 0 8px; font-size:1rem;">Ingresos sueltos de hoy</h4>
+      <div style="overflow-x:auto;"><table>
+        <thead><tr><th>Hora</th><th>Medio de pago</th><th>Monto</th><th>Nota</th></tr></thead>
+        <tbody>${sueltos.map(c => `<tr><td>${cajaHora(c.creado_en)}</td><td>${esc(cajaMetodoLabel(c.metodo))}</td><td>${money(c.monto)}</td><td style="color:var(--text-dim);">${esc(c.nota || '')}</td></tr>`).join('')}</tbody>
+      </table></div>` : '';
+
+    // ---- Cierre ----
+    const fondoInput = document.getElementById('caja-fondo');
+    if (!cajaFormTocado) {
+      const c = d.cierre;
+      if (c) {
+        fondoInput.value = c.fondo_inicial;
+        CAJA_METODOS.forEach(m => { const el = document.getElementById('caja-cont-' + m.id); if (el && c.contado) el.value = c.contado[m.id] ?? ''; });
+        document.getElementById('caja-nota').value = c.nota || '';
+      } else {
+        let guardado = '';
+        try { guardado = localStorage.getItem('mn_caja_fondo_' + d.jornada) || ''; } catch (e) {}
+        if (fondoInput.value === '') fondoInput.value = guardado;
+      }
+    }
+    document.getElementById('caja-gastos-ef').innerHTML = Number(d.gastos_efectivo) > 0
+      ? `Gastos pagados en efectivo hoy: <strong>${money(d.gastos_efectivo)}</strong> (${d.gastos_efectivo_cant}). Se restan del efectivo esperado.`
+      : 'No hay gastos en efectivo cargados hoy.';
+    const est = document.getElementById('caja-cierre-estado');
+    const btn = document.getElementById('caja-cerrar');
+    if (d.cierre) {
+      const totalDif = Object.values(d.cierre.diferencias || {}).reduce((a, v) => a + Number(v), 0);
+      est.innerHTML = `Caja cerrada a las ${cajaHora(d.cierre.creado_en)} por ${esc(String(d.cierre.cerrado_por || '').split('@')[0])} · ${cajaDifHtml(totalDif)}`;
+      btn.textContent = 'Volver a cerrar (reemplaza el cierre)';
+    } else {
+      est.textContent = 'Todavía no se cerró la caja de hoy.';
+      btn.textContent = 'Cerrar caja';
+    }
+    cajaCalcularCierre();
+  }
+
+  function cajaEsperado(){
+    const { tot } = cajaTotales();
+    const fondo = Number(document.getElementById('caja-fondo').value) || 0;
+    const gastos = Number(cajaDatos.gastos_efectivo) || 0;
+    const esp = {};
+    CAJA_METODOS.forEach(m => { esp[m.id] = tot[m.id] + (m.id === 'efectivo' ? fondo - gastos : 0); });
+    return esp;
+  }
+
+  function cajaCalcularCierre(){
+    if (!cajaDatos) return;
+    const esp = cajaEsperado();
+    CAJA_METODOS.forEach(m => {
+      document.getElementById('caja-esp-' + m.id).textContent = money(esp[m.id]);
+      const v = document.getElementById('caja-cont-' + m.id).value;
+      document.getElementById('caja-dif-' + m.id).innerHTML = v === '' ? '—' : cajaDifHtml(Number(v) - esp[m.id]);
+    });
+  }
+
+  async function cajaCerrar(){
+    const contado = {};
+    for (const m of CAJA_METODOS) {
+      const v = document.getElementById('caja-cont-' + m.id).value;
+      if (v === '') { alert(`Falta cargar "${m.label}". Si no hubo, poné 0.`); return; }
+      contado[m.id] = Number(v);
+    }
+    const fondo = Number(document.getElementById('caja-fondo').value) || 0;
+    const esp = cajaEsperado();
+    const difs = CAJA_METODOS.map(m => `${m.label}: ${contado[m.id] - esp[m.id] === 0 ? 'coincide' : money(contado[m.id] - esp[m.id])}`).join('\n');
+    if (!confirm(`¿Cerrar la caja de hoy?\n\n${difs}`)) return;
+    const btn = document.getElementById('caja-cerrar');
+    btn.disabled = true;
+    try {
+      await sbRpcJson('cerrar_caja', { p_fondo: fondo, p_contado: contado, p_nota: document.getElementById('caja-nota').value.trim() || null });
+    } catch (e) {
+      alert('No se pudo cerrar la caja: ' + e.message);
+      btn.disabled = false;
+      return;
+    }
+    btn.disabled = false;
+    cajaFormTocado = false;
+    mostrarAvisoPanel('✅ Caja cerrada.');
+    cargarCaja();
+  }
+
+  async function cargarCajaHistorial(){
+    const cont = document.getElementById('caja-historial');
+    if (rolActual !== 'dueno') { cont.hidden = true; return; }
+    try {
+      const filas = await sbRpcJson('cierres_caja_historial', { p_dias: 14 });
+      cont.hidden = false;
+      document.getElementById('caja-historial-body').innerHTML = (filas || []).length ? filas.map(c => {
+        const totalDif = Object.values(c.diferencias || {}).reduce((a, v) => a + Number(v), 0);
+        const dia = new Date(c.creado_en).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' });
+        return `<tr><td>${cajaFechaCorta(c.jornada)}</td><td>${dia} ${cajaHora(c.creado_en)}</td><td>${esc(String(c.cerrado_por || '').split('@')[0])}</td><td>${cajaDifHtml(totalDif)}</td><td style="color:var(--text-dim);">${esc(c.nota || '')}</td></tr>`;
+      }).join('') : `<tr><td colspan="5" class="empty">Todavía no hay cierres.</td></tr>`;
+    } catch (e) { cont.hidden = true; }
+  }
 
   // ---------- PERÍODOS (Resumen, Lo más vendido y Gastos) ----------
   const FILTROS_PERIODO = [['hoy', 'Hoy'], ['ayer', 'Ayer'], ['semana', 'Esta semana'], ['mes', 'Este mes'], ['elegir', 'Elegir fechas']];
