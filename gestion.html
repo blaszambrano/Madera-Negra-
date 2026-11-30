@@ -2921,9 +2921,32 @@ var qrcode = function() {
   const SUPABASE_URL = "https://ebiejszqncjejszmbzdg.supabase.co";
   const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImViaWVqc3pxbmNqZWpzem1iemRnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk1ODg2ODEsImV4cCI6MjEwNTE2NDY4MX0.rOtVwOq0QjquSZfc0rTU_GzhY3eskBnP8cXm2G-oYBI";
 
-  function getAccessToken(){ return localStorage.getItem('mn_access_token'); }
-  function getRefreshToken(){ return localStorage.getItem('mn_refresh_token'); }
-  function getUserEmail(){ return localStorage.getItem('mn_user_email'); }
+  // Guarda la sesión en el teléfono. Hay celulares (por ejemplo Chrome con los datos del sitio
+  // bloqueados) donde localStorage falla: antes eso hacía que el login "fallara" aunque la
+  // contraseña fuera correcta. Ahora, si no se puede guardar, la sesión vive en memoria
+  // (dura hasta cerrar o recargar la página) y el panel entra igual.
+  const _sesionEnMemoria = {};
+  const almacenSesion = {
+    get(k){
+      try { const v = localStorage.getItem(k); if (v !== null) return v; } catch (e) {}
+      try { const v = sessionStorage.getItem(k); if (v !== null) return v; } catch (e) {}
+      return Object.prototype.hasOwnProperty.call(_sesionEnMemoria, k) ? _sesionEnMemoria[k] : null;
+    },
+    set(k, v){
+      _sesionEnMemoria[k] = String(v);
+      try { localStorage.setItem(k, v); return; } catch (e) {}
+      try { sessionStorage.setItem(k, v); } catch (e) {}
+    },
+    del(k){
+      delete _sesionEnMemoria[k];
+      try { localStorage.removeItem(k); } catch (e) {}
+      try { sessionStorage.removeItem(k); } catch (e) {}
+    },
+  };
+
+  function getAccessToken(){ return almacenSesion.get('mn_access_token'); }
+  function getRefreshToken(){ return almacenSesion.get('mn_refresh_token'); }
+  function getUserEmail(){ return almacenSesion.get('mn_user_email'); }
   let timerRefrescoProactivo = null;
 
   function programarRefrescoProactivo(expiresInSegundos){
@@ -2936,25 +2959,32 @@ var qrcode = function() {
   }
 
   function setSession(data){
-    localStorage.setItem('mn_access_token', data.access_token);
-    if (data.refresh_token) localStorage.setItem('mn_refresh_token', data.refresh_token);
-    if (data.user && data.user.email) localStorage.setItem('mn_user_email', data.user.email);
+    almacenSesion.set('mn_access_token', data.access_token);
+    if (data.refresh_token) almacenSesion.set('mn_refresh_token', data.refresh_token);
+    if (data.user && data.user.email) almacenSesion.set('mn_user_email', data.user.email);
     programarRefrescoProactivo(data.expires_in);
   }
   function clearAccessToken(){
-    localStorage.removeItem('mn_access_token');
-    localStorage.removeItem('mn_refresh_token');
-    localStorage.removeItem('mn_user_email');
+    almacenSesion.del('mn_access_token');
+    almacenSesion.del('mn_refresh_token');
+    almacenSesion.del('mn_user_email');
     if (timerRefrescoProactivo) { clearTimeout(timerRefrescoProactivo); timerRefrescoProactivo = null; }
   }
 
   async function sbLogin(email, password){
-    const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-      method: 'POST',
-      headers: { 'apikey': SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    if (!res.ok) return null;
+    let res;
+    try {
+      res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+    } catch (e) {
+      throw new Error('no hay conexión con el servidor. Revisá el internet del teléfono.');
+    }
+    // Solo estos códigos significan "usuario o contraseña mal"
+    if (res.status === 400 || res.status === 401 || res.status === 422) return null;
+    if (!res.ok) throw new Error(`el servidor respondió ${res.status}. Probá de nuevo en un minuto.`);
     const data = await res.json();
     setSession(data);
     return data;
@@ -3111,7 +3141,10 @@ var qrcode = function() {
     try {
       resultado = await sbLogin(email, password);
     } catch (err) {
-      resultado = null;
+      loginBtn.disabled = false;
+      loginBtn.textContent = 'Ingresar';
+      loginError.textContent = 'No se pudo ingresar: ' + (err && err.message ? err.message : 'error desconocido') ;
+      return;
     }
     loginBtn.disabled = false;
     loginBtn.textContent = 'Ingresar';
