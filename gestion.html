@@ -3065,7 +3065,11 @@ var qrcode = function() {
     return resultado;
   }
 
-  function sbLogout(){ clearAccessToken(); }
+  function sbLogout(){
+    clearAccessToken();
+    // Al cerrar sesión, la próxima vez que se entre vuelve a aparecer la bienvenida.
+    try { sessionStorage.removeItem('mn_bienvenida'); } catch (e) {}
+  }
 
   function authHeaders(){
     return {
@@ -3200,6 +3204,7 @@ var qrcode = function() {
       loginError.textContent = 'Usuario o contraseña incorrectos.';
       return;
     }
+    ingresoRecienHecho = true;
     mostrarApp();
   });
 
@@ -3287,6 +3292,7 @@ var qrcode = function() {
   let nombreCuenta = null;
   let temaMemoria = null;
   let bienvenidaMostrada = false;
+  let ingresoRecienHecho = false;
 
   function temaPreferido(){
     try { return localStorage.getItem('mn_tema_dueno') || 'negro'; } catch (e) { return temaMemoria || 'negro'; }
@@ -3311,7 +3317,9 @@ var qrcode = function() {
     if (rolActual !== 'dueno' || !document.body.classList.contains('tema-negro')) return;
     let vista = bienvenidaMostrada;
     try { vista = vista || sessionStorage.getItem('mn_bienvenida') === '1'; } catch (e) {}
-    if (vista) return;
+    // Si la persona acaba de escribir su usuario y contraseña, la bienvenida sale siempre.
+    if (vista && !ingresoRecienHecho) return;
+    ingresoRecienHecho = false;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     bienvenidaMostrada = true;
     try { sessionStorage.setItem('mn_bienvenida', '1'); } catch (e) {}
