@@ -164,21 +164,6 @@
     #panel-caja input[type="number"]{ max-width:100%; }
   }
 
-  /* =====================================================================
-     TEMA NEGRO — solo para la cuenta del dueño (Marciel).
-     Se activa con la clase body.tema-negro; sin esa clase el panel se ve como siempre.
-     Es el mismo panel de siempre (mismas letras, tamaños y orden): cambia solo la paleta,
-     con más contraste que antes y un dorado claro como único acento.
-     ===================================================================== */
-  body.tema-negro{
-    --bg:#000; --panel:#131313; --panel-2:#0B0B0B; --line:#2C2C2C;
-    --copper:#D9BE8C; --copper-rgb:217,190,140;
-    --text:#F4F1EA; --text-dim:#A5A199; --olive:#A6BC9E; --red:#E58E8E;
-    background:#000;
-  }
-  body.tema-negro select option{ background:#131313; color:var(--text); }
-  body.tema-negro input::placeholder{ color:#77736C; }
-
   /* Bienvenida: un solo momento de movimiento, después el panel queda quieto */
   #bienvenida{ position:fixed; inset:0; z-index:10000; background:#000; display:none; align-items:center; justify-content:center; flex-direction:column; gap:30px; cursor:pointer; }
   #bienvenida.on{ display:flex; }
@@ -222,7 +207,6 @@
     <input type="password" id="login-password" placeholder="Contraseña" required autocomplete="current-password">
     <button type="submit" class="btn-primary" id="login-btn">Ingresar</button>
     <div id="login-error"></div>
-    <div style="text-align:center;font-size:.68rem;opacity:.35;margin-top:6px">versión 2 dic</div>
   </form>
 </div>
 
@@ -238,7 +222,6 @@
       </div>
       <div style="display:flex; gap:10px; align-items:center;">
         <span id="badge-cuenta" style="display:none; border:1px solid var(--copper); color:var(--copper); border-radius:20px; padding:6px 14px; font-size:0.85rem; font-weight:600; white-space:nowrap;"></span>
-        <button class="icon-btn" id="btn-tema" style="display:none; width:auto; padding:8px 14px; font-size:0.85rem;"></button>
         <button class="icon-btn" id="btn-vista" style="display:none; width:auto; padding:8px 14px; font-size:0.85rem;">Ver panel completo</button>
         <button class="icon-btn" id="btn-historial" style="width:auto; padding:8px 14px; font-size:0.85rem;">Historial de pedidos</button>
         <button class="btn-ghost" id="logout-btn">Cerrar sesión</button>
@@ -489,6 +472,35 @@
     <section class="panel" id="panel-gastos">
       <div class="section-head">
         <div><h2>Gastos</h2><p>Lo que sale: mercadería, sueldos, alquiler, servicios y otros. Cada día va de 6 de la mañana a 6 de la mañana.</p></div>
+      </div>
+      <div id="gf-bloque" style="border:1px solid var(--line); border-radius:6px; padding:16px; margin-bottom:18px; max-width:760px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <div style="font-weight:600;">Gastos fijos</div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button class="icon-btn" id="gf-mes-ant" title="Mes anterior" style="width:32px; height:32px; padding:0;">‹</button>
+            <span id="gf-mes-label" style="min-width:130px; text-align:center;"></span>
+            <button class="icon-btn" id="gf-mes-sig" title="Mes siguiente" style="width:32px; height:32px; padding:0;">›</button>
+          </div>
+        </div>
+        <div id="gf-alerta"></div>
+        <div id="gf-resumen" style="color:var(--text-dim); font-size:0.85rem; margin:8px 0 4px;"></div>
+        <div id="gf-lista"><p class="empty">Cargando…</p></div>
+        <div style="margin-top:12px;"><button class="icon-btn" id="gf-nuevo" style="width:auto; padding:8px 14px; font-size:0.85rem;">+ Agregar gasto fijo</button></div>
+        <div id="gf-form" style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--line);">
+          <div id="gf-form-titulo" style="font-weight:600; margin-bottom:10px;">Nuevo gasto fijo</div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+            <label style="flex:1; min-width:170px; font-size:0.8rem; color:var(--text-dim);">Nombre<input type="text" id="gf-nombre" placeholder="Ej: Alquiler del local" style="width:100%; margin-top:4px;"></label>
+            <label style="font-size:0.8rem; color:var(--text-dim);">Categoría<select id="gf-categoria" style="display:block; margin-top:4px;"></select></label>
+            <label style="font-size:0.8rem; color:var(--text-dim);">Monto<input type="number" id="gf-monto" min="0" placeholder="0" style="width:130px; display:block; margin-top:4px;"></label>
+            <label style="font-size:0.8rem; color:var(--text-dim);">Vence el día<input type="number" id="gf-dia" min="1" max="31" placeholder="1 a 31" style="width:100px; display:block; margin-top:4px;"></label>
+            <label style="font-size:0.8rem; color:var(--text-dim);">Se paga con<select id="gf-metodo" style="display:block; margin-top:4px;"></select></label>
+          </div>
+          <div id="gf-form-error" style="color:var(--red); font-size:0.85rem; min-height:18px; margin-top:6px;"></div>
+          <div style="display:flex; gap:8px; margin-top:4px;">
+            <button class="btn-primary" id="gf-guardar" style="padding:9px 16px;">Guardar</button>
+            <button class="icon-btn" id="gf-cancelar" style="width:auto; padding:8px 14px; font-size:0.85rem;">Cancelar</button>
+          </div>
+        </div>
       </div>
       <div style="border:1px solid var(--line); border-radius:6px; padding:16px; margin-bottom:18px; max-width:760px;">
         <div style="font-weight:600; margin-bottom:10px;">Cargar un gasto</div>
@@ -3289,33 +3301,15 @@ var qrcode = function() {
     return primera;
   }
 
-  // ---------- Tema y bienvenida (solo cuenta del dueño) ----------
+  // ---------- Bienvenida (solo cuenta del dueño) ----------
   let nombreCuenta = null;
-  let temaMemoria = null;
   let bienvenidaMostrada = false;
   let ingresoRecienHecho = false;
-
-  function temaPreferido(){
-    try { return localStorage.getItem('mn_tema_dueno') || 'negro'; } catch (e) { return temaMemoria || 'negro'; }
-  }
-  function aplicarTemaDueno(){
-    const esDueno = rolActual === 'dueno';
-    const tema = temaPreferido();
-    document.body.classList.toggle('tema-negro', esDueno && tema === 'negro');
-    const b = document.getElementById('btn-tema');
-    if (b) { b.style.display = esDueno ? '' : 'none'; b.textContent = tema === 'negro' ? 'Tema marrón' : 'Tema negro'; }
-  }
-  document.getElementById('btn-tema').addEventListener('click', () => {
-    const nuevo = temaPreferido() === 'negro' ? 'marron' : 'negro';
-    temaMemoria = nuevo;
-    try { localStorage.setItem('mn_tema_dueno', nuevo); } catch (e) {}
-    aplicarTemaDueno();
-  });
 
   // "Bienvenido, Marciel" en cursiva; después la imagen se difumina y entra el panel.
   // Aparece una vez por apertura del panel (no en cada recarga). Tocar la pantalla la saltea.
   async function iniciarBienvenida(){
-    if (rolActual !== 'dueno' || !document.body.classList.contains('tema-negro')) return;
+    if (rolActual !== 'dueno') return;
     let vista = bienvenidaMostrada;
     try { vista = vista || sessionStorage.getItem('mn_bienvenida') === '1'; } catch (e) {}
     // Si la persona acaba de escribir su usuario y contraseña, la bienvenida sale siempre.
@@ -3352,7 +3346,6 @@ var qrcode = function() {
     const seguroVisible = setTimeout(() => { appScreen.style.visibility = ''; }, 4000);
     await intentarRefrescoSesion();
     await cargarRolActual();
-    aplicarTemaDueno();
     await iniciarBienvenida();
     clearTimeout(seguroVisible);
     appScreen.style.visibility = '';
@@ -5971,6 +5964,8 @@ var qrcode = function() {
     document.getElementById('gasto-metodo').innerHTML = METODOS_GASTO.map(m => `<option value="${m.id}">${m.label}</option>`).join('');
     const f = document.getElementById('gasto-fecha');
     if (!f.value) f.value = fechaLocalISO(inicioJornada(new Date()));
+    gfPrepararFormulario();
+    cargarGastosFijos();
     dibujarFiltrosPeriodo('gastos-filtros', gastosF, cargarGastos);
     cargarGastos();
   }
@@ -6063,6 +6058,223 @@ var qrcode = function() {
     document.getElementById('gasto-nota').value = '';
     mostrarAvisoPanel(`🧾 Gasto cargado: ${money(monto)} (${etiquetaCategoriaGasto(categoria)}).`);
     cargarGastos();
+  });
+
+  // ---------- GASTOS FIJOS ----------
+  // Se cargan una vez (nombre, monto, día de vencimiento). Cada mes aparecen solos para marcarlos como
+  // pagados; al marcar uno, la base lo carga también en Gastos (todo junto, o nada).
+  const GF_MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const GF_MESES_CORTO = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  let gfPeriodo = null;     // 'AAAA-MM' del mes que se está mirando
+  let gfEditando = null;    // id del gasto fijo que se edita (null = uno nuevo)
+  let gfPagando = null;     // id del gasto fijo con el formulario de pago abierto
+  let gfFijos = [];
+  let gfPagos = {};         // 'idFijo|AAAA-MM' -> fila de pago
+
+  const gfHoy = () => fechaLocalISO(inicioJornada(new Date()));
+  function gfMover(periodo, delta){
+    let [y, m] = periodo.split('-').map(Number);
+    m += delta;
+    while (m > 12) { m -= 12; y++; }
+    while (m < 1) { m += 12; y--; }
+    return y + '-' + String(m).padStart(2, '0');
+  }
+  function gfVencimiento(f, periodo){
+    const [y, m] = periodo.split('-').map(Number);
+    const ultimo = new Date(y, m, 0).getDate();
+    return periodo + '-' + String(Math.min(f.dia_vencimiento, ultimo)).padStart(2, '0');
+  }
+  function gfDias(a, b){
+    const t = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+    return Math.round((t(a) - t(b)) / 86400000);
+  }
+  function gfFechaCorta(iso){ const [, m, d] = String(iso).slice(0, 10).split('-').map(Number); return `${d} ${GF_MESES_CORTO[m - 1]}`; }
+  function gfEstado(f, periodo, pago, hoy){
+    if (pago) return { clave: 'pagado', texto: 'Pagado el ' + gfFechaCorta(pago.fecha_pago), color: 'var(--olive)' };
+    const venc = gfVencimiento(f, periodo);
+    const dif = gfDias(venc, hoy);
+    if (dif < 0) return { clave: 'vencido', texto: dif === -1 ? 'Venció ayer (' + gfFechaCorta(venc) + ')' : `Venció hace ${-dif} días (${gfFechaCorta(venc)})`, color: 'var(--red)' };
+    if (dif === 0) return { clave: 'hoy', texto: 'Vence hoy', color: 'var(--copper)' };
+    if (dif <= 5) return { clave: 'pronto', texto: (dif === 1 ? 'Vence mañana' : `Vence en ${dif} días`) + ' (' + gfFechaCorta(venc) + ')', color: 'var(--copper)' };
+    return { clave: 'futuro', texto: 'Vence el ' + gfFechaCorta(venc), color: 'var(--text-dim)' };
+  }
+
+  function gfPrepararFormulario(){
+    document.getElementById('gf-categoria').innerHTML = CATEGORIAS_GASTO.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+    document.getElementById('gf-metodo').innerHTML = METODOS_GASTO.map(m => `<option value="${m.id}">${m.label}</option>`).join('');
+    document.getElementById('gf-metodo').value = 'transferencia';
+  }
+  function gfAbrirFormulario(f){
+    gfEditando = f ? f.id : null;
+    document.getElementById('gf-form-titulo').textContent = f ? 'Editar gasto fijo' : 'Nuevo gasto fijo';
+    document.getElementById('gf-nombre').value = f ? f.nombre : '';
+    document.getElementById('gf-categoria').value = f ? f.categoria : CATEGORIAS_GASTO[0].id;
+    document.getElementById('gf-monto').value = f ? Number(f.monto) : '';
+    document.getElementById('gf-dia').value = f ? f.dia_vencimiento : '';
+    document.getElementById('gf-metodo').value = f ? f.metodo : 'transferencia';
+    document.getElementById('gf-form-error').textContent = '';
+    document.getElementById('gf-form').style.display = '';
+    document.getElementById('gf-nuevo').style.display = 'none';
+    document.getElementById('gf-nombre').focus();
+  }
+  function gfCerrarFormulario(){
+    gfEditando = null;
+    document.getElementById('gf-form').style.display = 'none';
+    document.getElementById('gf-nuevo').style.display = '';
+  }
+
+  async function cargarGastosFijos(){
+    const lista = document.getElementById('gf-lista');
+    const hoy = gfHoy();
+    const actual = hoy.slice(0, 7);
+    if (!gfPeriodo) gfPeriodo = actual;
+    const periodos = [...new Set([gfPeriodo, actual, gfMover(actual, -1)])];
+    try {
+      const [fijos, pagos] = await Promise.all([
+        sbSelect('gastos_fijos', 'select=*&activo=eq.true&order=dia_vencimiento.asc,nombre.asc'),
+        sbSelect('gastos_fijos_pagos', `select=*&periodo=in.(${periodos.join(',')})`),
+      ]);
+      gfFijos = fijos || [];
+      gfPagos = {};
+      (pagos || []).forEach(p => { gfPagos[p.gasto_fijo_id + '|' + p.periodo] = p; });
+    } catch (err) {
+      lista.innerHTML = `<p class="empty">No se pudieron cargar los gastos fijos (${esc(err.message)}).</p>`;
+      return;
+    }
+    dibujarGastosFijos();
+  }
+
+  function dibujarGastosFijos(){
+    const lista = document.getElementById('gf-lista');
+    const hoy = gfHoy();
+    const actual = hoy.slice(0, 7);
+    const [y, m] = gfPeriodo.split('-').map(Number);
+    document.getElementById('gf-mes-label').textContent = `${GF_MESES[m - 1]} ${y}`;
+
+    // Aviso: lo vencido o por vencer hoy, del mes actual y del anterior
+    const avisos = [];
+    [gfMover(actual, -1), actual].forEach(per => {
+      gfFijos.forEach(f => {
+        if (per !== actual && String(f.creado_en).slice(0, 7) > per) return;   // no existía todavía
+        const est = gfEstado(f, per, gfPagos[f.id + '|' + per], hoy);
+        if (est.clave === 'vencido' || est.clave === 'hoy') avisos.push(`${esc(f.nombre)} (${est.clave === 'hoy' ? 'hoy' : gfFechaCorta(gfVencimiento(f, per))})`);
+      });
+    });
+    document.getElementById('gf-alerta').innerHTML = avisos.length
+      ? `<div style="margin-top:10px; padding:10px 12px; border:1px solid var(--red); border-radius:4px; color:var(--red); font-size:0.88rem;">Sin pagar y ya vencidos: ${avisos.join(', ')}.</div>`
+      : '';
+
+    if (!gfFijos.length) {
+      document.getElementById('gf-resumen').textContent = '';
+      lista.innerHTML = '<p class="empty">Todavía no cargaste gastos fijos. Agregá el alquiler, los sueldos, la luz y lo demás que se repite cada mes: el panel te recuerda cuándo vence cada uno.</p>';
+      return;
+    }
+
+    let total = 0, falta = 0, pagados = 0;
+    gfFijos.forEach(f => {
+      const p = gfPagos[f.id + '|' + gfPeriodo];
+      total += p ? Number(p.monto) : Number(f.monto);
+      if (p) pagados++; else falta += Number(f.monto);
+    });
+    document.getElementById('gf-resumen').innerHTML =
+      `Pagados ${pagados} de ${gfFijos.length}. Falta pagar <strong style="color:var(--text);">${money(falta)}</strong> de ${money(total)} en el mes.`;
+
+    lista.innerHTML = gfFijos.map(f => {
+      const pago = gfPagos[f.id + '|' + gfPeriodo];
+      const est = gfEstado(f, gfPeriodo, pago, hoy);
+      const monto = pago ? Number(pago.monto) : Number(f.monto);
+      const acciones = pago
+        ? `<button class="icon-btn" data-gf="deshacer" data-id="${f.id}" style="width:auto; padding:7px 12px; font-size:0.82rem;">Deshacer pago</button>`
+        : `<button class="btn-primary" data-gf="pagar" data-id="${f.id}" style="padding:7px 14px; font-size:0.85rem;">Marcar pagado</button>`;
+      const formPago = (!pago && gfPagando === f.id) ? `
+        <div style="flex-basis:100%; display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; padding:10px; background:var(--panel-2); border-radius:4px;">
+          <label style="font-size:0.78rem; color:var(--text-dim);">Monto pagado<input type="number" min="0" id="gf-pago-monto" value="${Number(f.monto)}" style="width:130px; display:block; margin-top:4px;"></label>
+          <label style="font-size:0.78rem; color:var(--text-dim);">Medio de pago<select id="gf-pago-metodo" style="display:block; margin-top:4px;">${METODOS_GASTO.map(mt => `<option value="${mt.id}" ${mt.id === f.metodo ? 'selected' : ''}>${mt.label}</option>`).join('')}</select></label>
+          <label style="font-size:0.78rem; color:var(--text-dim);">Fecha de pago<input type="date" id="gf-pago-fecha" value="${hoy}" style="display:block; margin-top:4px;"></label>
+          <button class="btn-primary" data-gf="confirmar" data-id="${f.id}" style="padding:9px 16px;">Confirmar pago</button>
+          <button class="icon-btn" data-gf="cancelar-pago" style="width:auto; padding:8px 12px; font-size:0.82rem;">Cancelar</button>
+        </div>` : '';
+      return `
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 0; border-top:1px solid var(--line);">
+          <div style="flex:1; min-width:170px;">
+            <div style="font-weight:600;">${esc(f.nombre)}</div>
+            <div style="font-size:12px; color:var(--text-dim);">${esc(etiquetaCategoriaGasto(f.categoria))}</div>
+            <div style="font-size:12.5px; color:${est.color};">${est.texto}</div>
+          </div>
+          <div style="font-family:'Fraunces',serif; font-style:italic; color:var(--copper); font-size:1.15rem;">${money(monto)}</div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            ${acciones}
+            <button class="icon-btn" data-gf="editar" data-id="${f.id}" title="Editar" style="width:30px; height:30px; padding:0;">✎</button>
+            <button class="icon-btn" data-gf="borrar" data-id="${f.id}" title="Borrar este gasto fijo" style="width:30px; height:30px; padding:0;">✕</button>
+          </div>
+          ${formPago}
+        </div>`;
+    }).join('');
+  }
+
+  document.getElementById('gf-mes-ant').addEventListener('click', () => { gfPagando = null; gfPeriodo = gfMover(gfPeriodo, -1); dibujarGastosFijos(); });
+  document.getElementById('gf-mes-sig').addEventListener('click', () => { gfPagando = null; gfPeriodo = gfMover(gfPeriodo, 1); dibujarGastosFijos(); });
+  document.getElementById('gf-nuevo').addEventListener('click', () => gfAbrirFormulario(null));
+  document.getElementById('gf-cancelar').addEventListener('click', gfCerrarFormulario);
+
+  document.getElementById('gf-guardar').addEventListener('click', async () => {
+    const err = document.getElementById('gf-form-error');
+    const nombre = document.getElementById('gf-nombre').value.trim();
+    const monto = Number(document.getElementById('gf-monto').value);
+    const dia = parseInt(document.getElementById('gf-dia').value, 10);
+    err.textContent = '';
+    if (!nombre) { err.textContent = 'Poné un nombre (por ejemplo, Alquiler).'; return; }
+    if (!(monto > 0)) { err.textContent = 'El monto tiene que ser mayor a cero.'; return; }
+    if (!(dia >= 1 && dia <= 31)) { err.textContent = 'El día de vencimiento va de 1 a 31.'; return; }
+    const datos = { nombre, categoria: document.getElementById('gf-categoria').value, monto, dia_vencimiento: dia, metodo: document.getElementById('gf-metodo').value };
+    const btn = document.getElementById('gf-guardar');
+    btn.disabled = true;
+    try {
+      if (gfEditando) await sbUpdate('gastos_fijos', gfEditando, datos);
+      else await sbInsert('gastos_fijos', datos);
+    } catch (e) { err.textContent = 'No se pudo guardar: ' + e.message; btn.disabled = false; return; }
+    btn.disabled = false;
+    gfCerrarFormulario();
+    cargarGastosFijos();
+  });
+
+  document.getElementById('gf-lista').addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-gf]');
+    if (!b) return;
+    const acc = b.dataset.gf, id = b.dataset.id;
+    const f = gfFijos.find(x => x.id === id);
+    if (acc === 'pagar') { gfPagando = id; dibujarGastosFijos(); return; }
+    if (acc === 'cancelar-pago') { gfPagando = null; dibujarGastosFijos(); return; }
+    if (acc === 'editar') { if (f) gfAbrirFormulario(f); return; }
+    if (acc === 'confirmar') {
+      const monto = Number(document.getElementById('gf-pago-monto').value);
+      const fecha = document.getElementById('gf-pago-fecha').value;
+      if (!(monto > 0)) { alert('El monto tiene que ser mayor a cero.'); return; }
+      if (!fecha) { alert('Elegí la fecha de pago.'); return; }
+      b.disabled = true;
+      try {
+        await sbRpcJson('gasto_fijo_pagar', { p_id: id, p_periodo: gfPeriodo, p_monto: monto, p_metodo: document.getElementById('gf-pago-metodo').value, p_fecha: fecha });
+      } catch (e) { alert('No se pudo marcar como pagado: ' + e.message); b.disabled = false; return; }
+      gfPagando = null;
+      mostrarAvisoPanel(`✅ ${f ? f.nombre : 'Gasto fijo'} pagado (${money(monto)}) y cargado en Gastos.`);
+      await cargarGastosFijos();
+      cargarGastos();
+      return;
+    }
+    if (acc === 'deshacer') {
+      if (!confirm('¿Deshacer este pago? También se borra el gasto que se había cargado en Gastos.')) return;
+      try { await sbRpcJson('gasto_fijo_desmarcar', { p_id: id, p_periodo: gfPeriodo }); }
+      catch (e) { alert('No se pudo deshacer: ' + e.message); return; }
+      await cargarGastosFijos();
+      cargarGastos();
+      return;
+    }
+    if (acc === 'borrar') {
+      if (!confirm(`¿Borrar "${f ? f.nombre : 'este gasto fijo'}"? Los pagos que ya se cargaron en Gastos no se borran.`)) return;
+      try { await sbDelete('gastos_fijos', id); }
+      catch (e) { alert('No se pudo borrar: ' + e.message); return; }
+      cargarGastosFijos();
+    }
   });
 
   // ---------- RESUMEN ----------
