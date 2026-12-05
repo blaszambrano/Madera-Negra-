@@ -287,6 +287,7 @@
   async function sbSelect(tabla, query){
     const res = await fetch(`${SUPABASE_URL}/rest/v1/${tabla}?${query}`, {
       headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` },
+      cache: 'no-store',
     });
     if (!res.ok) throw new Error(`Supabase respondió ${res.status} en ${tabla}`);
     return res.json();
@@ -693,7 +694,9 @@
 
   function firmaVisibles(){
     // Incluye el stock de TODO (también las pintas y papitas que solo se eligen dentro de una promo)
-    return dataCarta.map(i => i.id + (visibleEnCarta(i) ? 'v' : '') + (i.sin_stock ? 'x' : '')).join(',')
+    // También nombre, precio, descripción, orden, opciones y datos de promo: si cambia cualquiera, la carta se vuelve a dibujar.
+    return dataCarta.map(i => i.id + (visibleEnCarta(i) ? 'v' : '') + (i.sin_stock ? 'x' : '')
+      + JSON.stringify([i.nombre, i.precio, i.descripcion, i.categoria, i.orden, i.tipo, i.opciones, i.promo_pintas, i.solo_cerveza, i.elegible_promo_pintas, i.extra_promo_pintas, i.visible_desde, i.visible_hasta])).join(',')
       + '|' + dataInvitados.map(g => g.id + g.nombre + g.tipo + g.alias).join(',')
       + '|' + textoInvitados.titulo + '|' + textoInvitados.mensaje;
   }
@@ -962,6 +965,31 @@
     await refrescarInvitados();
   }
 
+  // Lo que ya está en el carrito toma el nombre y el precio nuevos si cambiaron en la carta.
+  function sincronizarCarritoConCarta(){
+    Object.keys(carrito).forEach(clave => {
+      const e = carrito[clave];
+      if (e._promoId) return;
+      const it = dataCarta.find(d => String(d.id) === String(clave));
+      if (it) { e.nombre = it.nombre; e.precio = Number(it.precio); }
+    });
+  }
+
+  let actualizandoCarta = false;
+  async function actualizarCartaSiCambio(){
+    if (actualizandoCarta || !dataCarta.length) return;
+    actualizandoCarta = true;
+    try {
+      await refrescarCarta();
+      if (firmaVisibles() !== firmaVisiblesActual) {
+        if (limpiarCarritoNoVisibles()) cerrarModalPromo();
+        sincronizarCarritoConCarta();
+        renderCarta();
+        actualizarBarra();
+      }
+    } finally { actualizandoCarta = false; }
+  }
+
   async function cargarCarta(){
     if (!mesa || isNaN(mesa)) {
       contenido.innerHTML = `
@@ -987,15 +1015,11 @@
 
       // Cada 30 segundos vuelve a leer la carta y revisa si cambió algo: el horario
       // (la promo de las 18 a 22 aparece sola a las 18 y se va a las 22) o el stock.
-      setInterval(async () => {
-        if (!dataCarta.length) return;
-        await refrescarCarta();
-        if (firmaVisibles() !== firmaVisiblesActual) {
-          if (limpiarCarritoNoVisibles()) cerrarModalPromo();
-          renderCarta();
-          actualizarBarra();
-        }
-      }, 30000);
+      setInterval(actualizarCartaSiCambio, 30000);
+      // En el celular los temporizadores se frenan con la pantalla apagada o en otra app:
+      // al volver a la carta se actualiza en el momento, sin esperar.
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') actualizarCartaSiCambio(); });
+      window.addEventListener('pageshow', e => { if (e.persisted) actualizarCartaSiCambio(); });
     } catch (err) {
       console.error('Error cargando la carta', err);
       contenido.innerHTML = `<div class="estado-msg"><h2>No pudimos cargar la carta</h2><p>${err.message}</p></div>`;
