@@ -3043,6 +3043,17 @@ var qrcode = function() {
     } catch (e) {
       throw new Error('no hay conexión con el servidor. Revisá el internet del teléfono.');
     }
+    // Cuenta bloqueada por el administrador: se avisa con claridad (no es un error de contraseña)
+    if (!res.ok) {
+      let cuerpo = null;
+      try { cuerpo = await res.clone().json(); } catch (e) {}
+      const texto = JSON.stringify(cuerpo || {}).toLowerCase();
+      if ((cuerpo && cuerpo.error_code === 'user_banned') || texto.includes('banned')) {
+        const suspendida = new Error('Acceso suspendido. Comunicate con el administrador.');
+        suspendida.suspendida = true;
+        throw suspendida;
+      }
+    }
     // Solo estos códigos significan "usuario o contraseña mal"
     if (res.status === 400 || res.status === 401 || res.status === 422) return null;
     if (!res.ok) throw new Error(`el servidor respondió ${res.status}. Probá de nuevo en un minuto.`);
@@ -3208,7 +3219,9 @@ var qrcode = function() {
     } catch (err) {
       loginBtn.disabled = false;
       loginBtn.textContent = 'Ingresar';
-      loginError.textContent = 'No se pudo ingresar: ' + (err && err.message ? err.message : 'error desconocido') ;
+      loginError.textContent = (err && err.suspendida)
+        ? err.message
+        : 'No se pudo ingresar: ' + (err && err.message ? err.message : 'error desconocido');
       return;
     }
     loginBtn.disabled = false;

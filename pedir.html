@@ -343,6 +343,7 @@
   let dataInvitados = [];      // invitados de la noche visibles (con su alias)
   let textoInvitados = { titulo: 'Colaboración a los invitados · ¡a la gorra!', mensaje: 'Si te gusta lo que hacen, podés colaborar con una transferencia. Copiá el alias y mandalo desde tu app del banco o Mercado Pago. ¡Cualquier monto suma!' };   // se editan desde el panel
   let firmaVisiblesActual = '';
+  let suspendida = false;        // el administrador suspendió el pedido por QR
 
   // ---- Horarios: la hora de Argentina es UTC-3 todo el año (no hay horario de verano) ----
   function minutosAhoraAR(){
@@ -382,6 +383,7 @@
   }
 
   function actualizarBarra(){
+    if (suspendida) { barFija.style.display = 'none'; return; }
     const cantidadTotal = Object.values(carrito).reduce((a, it) => a + it.cantidad, 0);
     const total = Object.values(carrito).reduce((a, it) => a + it.cantidad * (it.precio + (it.extraPrecio || 0)), 0);
     totalMontoEl.textContent = money(total);
@@ -975,11 +977,49 @@
     });
   }
 
+  // ¿Está suspendido el pedido por QR? Lo decide el administrador desde la base (ajustes_carta).
+  // Devuelve true / false, o null si no se pudo consultar (en ese caso no se cambia nada).
+  async function servicioSuspendido(){
+    try {
+      const filas = (await sbSelect('ajustes_carta', 'select=valor&id=eq.servicio_suspendido')) || [];
+      const v = filas.length ? String(filas[0].valor || '').trim().toLowerCase() : '';
+      return v === '1' || v === 'si' || v === 'sí' || v === 'true';
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function mostrarSuspension(){
+    cerrarModalPromo();
+    cerrarModalOpciones();
+    contenido.innerHTML = `
+      <div class="estado-msg">
+        <h2>Acceso suspendido</h2>
+        <p>Comunicate con el administrador.</p>
+      </div>`;
+    barFija.style.display = 'none';
+    ajustarEspacioBarra();
+  }
+
   let actualizandoCarta = false;
   async function actualizarCartaSiCambio(){
     if (actualizandoCarta || !dataCarta.length) return;
     actualizandoCarta = true;
     try {
+      const susp = await servicioSuspendido();
+      if (susp === true) {
+        if (!suspendida) { suspendida = true; mostrarSuspension(); }
+        return;
+      }
+      if (susp === false && suspendida) {
+        // Se volvió a habilitar: se muestra la carta de nuevo
+        suspendida = false;
+        await refrescarCarta();
+        sincronizarCarritoConCarta();
+        renderCarta();
+        actualizarBarra();
+        return;
+      }
       await refrescarCarta();
       if (firmaVisibles() !== firmaVisiblesActual) {
         if (limpiarCarritoNoVisibles()) cerrarModalPromo();
@@ -1011,7 +1051,8 @@
         contenido.innerHTML = `<div class="estado-msg"><h2>La carta no está disponible ahora</h2><p>Avisale a un mozo para pedir.</p></div>`;
         return;
       }
-      renderCarta();
+      suspendida = (await servicioSuspendido()) === true;
+      if (suspendida) mostrarSuspension(); else renderCarta();
 
       // Cada 30 segundos vuelve a leer la carta y revisa si cambió algo: el horario
       // (la promo de las 18 a 22 aparece sola a las 18 y se va a las 22) o el stock.
@@ -1149,6 +1190,9 @@
 
   btnEnviar.addEventListener('click', async () => {
     if (!Object.keys(carrito).length) return;
+
+    // Si mientras tanto se suspendió el pedido por QR, no se manda nada
+    if ((await servicioSuspendido()) === true) { suspendida = true; mostrarSuspension(); return; }
 
     // Antes de mandar se vuelve a leer la carta. Si mientras tanto terminó el horario de algo
     // del carrito (ej. la promo a las 22:00) o se quedó sin stock, se saca y se avisa.
